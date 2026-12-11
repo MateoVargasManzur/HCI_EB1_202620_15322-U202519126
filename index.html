@@ -1,0 +1,496 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Ciclo Urbano: Plataforma de gestión de recolección sostenible con triciclos eléctricos, furgonetas ligeras, seguimiento residencial y centro de acopio.">
+  <title>Ciclo Urbano | Gestión Inteligente de Recolección</title>
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a href="#contenido-principal" class="skip-link">Saltar al contenido principal</a>
+
+  <!-- Cabecera principal (30% Verde institucional) -->
+  <header class="site-header" role="banner">
+    <div class="container header-top">
+      <div class="brand">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
+            <rect width="32" height="32" rx="8" fill="#FFFFFF"/>
+            <path d="M16 6L21 12H18V18H14V12H11L16 6Z" fill="#14532D"/>
+            <path d="M9 20C9 22.7614 12.134 25 16 25C19.866 25 23 22.7614 23 20" stroke="#C81E1E" stroke-width="2.6" stroke-linecap="round"/>
+          </svg>
+        </span>
+        <div>
+          <span class="brand-title">Ciclo Urbano</span>
+          <span class="brand-subtitle">Red de recolección eléctrica, trazabilidad y centro de acopio</span>
+        </div>
+      </div>
+
+      <div class="header-status" aria-live="polite">
+        <span id="global-fleet-pill" class="status-pill">Flota activa: 0/0</span>
+        <span id="global-alert-pill" class="status-pill alert-pill" hidden>0 alertas de avería</span>
+      </div>
+    </div>
+
+    <!-- Menú interactivo entre las 3 interfaces -->
+    <nav class="main-nav" aria-label="Menú principal de módulos">
+      <div class="container">
+        <div class="nav-tablist" role="tablist" aria-label="Interfaces de Ciclo Urbano">
+          <button
+            type="button"
+            role="tab"
+            id="tab-recojo"
+            class="nav-tab active"
+            aria-selected="true"
+            aria-controls="panel-recojo"
+            data-view="recojo"
+          >
+            <span class="nav-icon" aria-hidden="true">01</span>
+            <span>
+              <strong>Personal de Recojo</strong>
+              <small>Triciclos eléctricos, mapa e incidencias</small>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            id="tab-residentes"
+            class="nav-tab"
+            aria-selected="false"
+            aria-controls="panel-residentes"
+            data-view="residentes"
+          >
+            <span class="nav-icon" aria-hidden="true">02</span>
+            <span>
+              <strong>Residentes</strong>
+              <small>Seguimiento de progreso y anulaciones</small>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            id="tab-admin"
+            class="nav-tab"
+            aria-selected="false"
+            aria-controls="panel-admin"
+            data-view="admin"
+          >
+            <span class="nav-icon" aria-hidden="true">03</span>
+            <span>
+              <strong>Centro de Acopio</strong>
+              <small>Materiales, flota de respaldo y reportes</small>
+            </span>
+          </button>
+        </div>
+      </div>
+    </nav>
+  </header>
+
+  <!-- Región de notificaciones -->
+  <div id="toast-region" class="toast-region" role="status" aria-live="polite" aria-atomic="true"></div>
+
+  <main id="contenido-principal" class="site-main" tabindex="-1">
+
+    <!-- =========================================================
+         INTERFAZ 1: PERSONAL DE RECOJO
+         ========================================================= -->
+    <section id="panel-recojo" class="view-panel" role="tabpanel" aria-labelledby="tab-recojo">
+      <div class="view-banner">
+        <div class="container banner-inner">
+          <div>
+            <span class="badge-green">Módulo Operativo · Ruta Urbana</span>
+            <h1>Panel de Personal de Recojo</h1>
+            <p>Consulta tu equipo de manipulación, sigue tu ubicación en el mapa interactivo, resuelve incidencias y cambia de vehículo ante cualquier avería.</p>
+          </div>
+          <div class="active-unit-box" aria-live="polite">
+            <span class="unit-label">Unidad asignada actualmente</span>
+            <strong id="recojo-unit-name">-</strong>
+            <span id="recojo-unit-status" class="tag">Operativo</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="container stack-lg">
+        <!-- Mapa interactivo + Navegación hacia destino -->
+        <section class="card" aria-labelledby="mapa-title">
+          <div class="section-head">
+            <div>
+              <h2 id="mapa-title">Mapa interactivo de ruta y orientación</h2>
+              <p class="muted">Haz clic en cualquier punto del mapa para inspeccionar la dirección, carga estimada e indicaciones de llegada.</p>
+            </div>
+            <div class="btn-group">
+              <button type="button" id="btn-advance-route" class="btn btn-primary">Llegar al siguiente punto</button>
+              <button type="button" id="btn-return-center" class="btn btn-outline">Dirigirse al Centro de Acopio</button>
+            </div>
+          </div>
+
+          <div class="map-layout">
+            <div class="map-stage" role="region" aria-label="Mapa urbano interactivo simulado">
+              <svg id="urban-map" viewBox="0 0 640 380" class="urban-svg" aria-labelledby="svg-map-title">
+                <title id="svg-map-title">Mapa de recolección urbana con ubicación del vehículo y puntos de recojo</title>
+                <!-- Fondo y manzanas -->
+                <rect x="0" y="0" width="640" height="380" fill="#F4F9F5"/>
+                <rect x="30" y="25" width="130" height="80" rx="8" fill="#E3EFE6"/>
+                <rect x="195" y="25" width="170" height="80" rx="8" fill="#E3EFE6"/>
+                <rect x="405" y="25" width="205" height="80" rx="8" fill="#E3EFE6"/>
+
+                <rect x="30" y="140" width="130" height="95" rx="8" fill="#E3EFE6"/>
+                <rect x="195" y="140" width="170" height="95" rx="8" fill="#DCECE0"/>
+                <rect x="405" y="140" width="205" height="95" rx="8" fill="#E3EFE6"/>
+
+                <rect x="30" y="270" width="130" height="85" rx="8" fill="#E3EFE6"/>
+                <rect x="195" y="270" width="170" height="85" rx="8" fill="#E3EFE6"/>
+                <rect x="405" y="270" width="205" height="85" rx="8" fill="#E3EFE6"/>
+
+                <!-- Avenidas -->
+                <line x1="0" y1="122" x2="640" y2="122" stroke="#FFFFFF" stroke-width="18"/>
+                <line x1="0" y1="252" x2="640" y2="252" stroke="#FFFFFF" stroke-width="18"/>
+                <line x1="178" y1="0" x2="178" y2="380" stroke="#FFFFFF" stroke-width="18"/>
+                <line x1="386" y1="0" x2="386" y2="380" stroke="#FFFFFF" stroke-width="18"/>
+
+                <!-- Etiquetas de vías -->
+                <text x="210" y="126" font-size="11" font-weight="700" fill="#2D5A3D">Av. Los Cipreses</text>
+                <text x="430" y="256" font-size="11" font-weight="700" fill="#2D5A3D">Av. Parque Verde</text>
+                <text x="184" y="205" font-size="10" font-weight="700" fill="#2D5A3D" transform="rotate(-90 184 205)">Jr. Robles</text>
+
+                <!-- Capa dinámica renderizada por JS -->
+                <g id="map-route-layer"></g>
+                <g id="map-points-layer"></g>
+                <g id="map-vehicle-layer"></g>
+              </svg>
+
+              <div class="map-legend">
+                <span><i class="dot dot-vehicle"></i> Ubicación actual</span>
+                <span><i class="dot dot-pending"></i> Recojo pendiente</span>
+                <span><i class="dot dot-done"></i> Completado</span>
+                <span><i class="dot dot-center"></i> Centro de Acopio</span>
+              </div>
+            </div>
+
+            <!-- Panel de guía paso a paso -->
+            <aside class="direction-panel" aria-labelledby="guide-title">
+              <h3 id="guide-title">Guía hacia el destino</h3>
+              <div id="map-direction-box" class="direction-box"></div>
+              <div id="map-stops-list" class="stops-mini-list"></div>
+            </aside>
+          </div>
+        </section>
+
+        <!-- Cuadrícula: Equipo asignado + Cambio por avería + Incidencias -->
+        <div class="grid-two">
+          <!-- Material y equipo asignado para manipular carga -->
+          <section class="card" aria-labelledby="equipo-title">
+            <div class="section-head">
+              <div>
+                <h2 id="equipo-title">Material asignado para manipulación</h2>
+                <p class="muted">Verifica el equipo de protección y herramientas antes de manipular residuos.</p>
+              </div>
+              <span id="equipment-progress" class="pill-green">0/0 verificado</span>
+            </div>
+            <ul id="equipment-list" class="checklist"></ul>
+          </section>
+
+          <!-- Gestión de vehículo y cambio en caso de avería -->
+          <section class="card card-alert-accent" aria-labelledby="vehiculo-title">
+            <div class="section-head">
+              <div>
+                <h2 id="vehiculo-title">Estado del vehículo y cambio por avería</h2>
+                <p class="muted">Si tu triciclo eléctrico o furgoneta presenta fallas, solicita respaldo de inmediato.</p>
+              </div>
+            </div>
+
+            <div id="driver-vehicle-details" class="sub-box"></div>
+
+            <form id="driver-swap-form" class="form-stack">
+              <div class="field">
+                <label for="driver-breakdown-reason">Motivo de avería o cambio</label>
+                <select id="driver-breakdown-reason">
+                  <option value="Batería descargada / falla eléctrica">Batería descargada / falla eléctrica</option>
+                  <option value="Neumático pinchado">Neumático pinchado</option>
+                  <option value="Falla mecánica en frenos o tracción">Falla mecánica en frenos o tracción</option>
+                  <option value="Sobrecarga: requiere furgoneta">Sobrecarga: requiere furgoneta</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="driver-backup-select">Asignar otro vehículo disponible</label>
+                <select id="driver-backup-select"></select>
+              </div>
+
+              <div class="btn-group">
+                <button type="submit" class="btn btn-danger">Reportar avería y cambiar vehículo</button>
+              </div>
+            </form>
+          </section>
+        </div>
+
+        <!-- Panel de incidencias para solventar dificultades -->
+        <section class="card" aria-labelledby="incidencias-title">
+          <div class="section-head">
+            <div>
+              <h2 id="incidencias-title">Incidencias y solución de dificultades en ruta</h2>
+              <p class="muted">Registra obstáculos operativos y recibe acciones inmediatas para resolverlos.</p>
+            </div>
+            <span id="incidents-open-badge" class="pill-red">0 activas</span>
+          </div>
+
+          <form id="incident-form" class="filter-bar">
+            <div class="field">
+              <label for="inc-type">Tipo de dificultad</label>
+              <select id="inc-type" required>
+                <option value="Calle bloqueada o tráfico">Calle bloqueada o tráfico</option>
+                <option value="Material mal segregado o peligroso">Material mal segregado o peligroso</option>
+                <option value="Residente ausente en punto">Residente ausente en punto</option>
+                <option value="Exceso de volumen de carga">Exceso de volumen de carga</option>
+              </select>
+            </div>
+            <div class="field field-grow">
+              <label for="inc-detail">Detalle breve</label>
+              <input type="text" id="inc-detail" required placeholder="Ej. Obras en Jr. Robles impiden paso de furgoneta">
+            </div>
+            <div class="field field-auto">
+              <button type="submit" class="btn btn-danger">Registrar incidencia</button>
+            </div>
+          </form>
+
+          <div id="incidents-list" class="stack-sm"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         INTERFAZ 2: RESIDENTES
+         ========================================================= -->
+    <section id="panel-residentes" class="view-panel" role="tabpanel" aria-labelledby="tab-residentes" hidden>
+      <div class="view-banner">
+        <div class="container banner-inner">
+          <div>
+            <span class="badge-green">Portal Ciudadano · Recolección Domiciliaria</span>
+            <h1>Seguimiento para Residentes</h1>
+            <p>Programa un recojo selectivo, observa el progreso por etapas en tiempo real y anula solicitudes activas de forma segura si cambian tus planes.</p>
+          </div>
+          <div class="active-unit-box">
+            <span class="unit-label">Tus solicitudes activas</span>
+            <strong id="res-active-count">0</strong>
+            <span class="tag">Actualización inmediata</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="container stack-lg">
+        <!-- Nueva solicitud de recojo -->
+        <section class="card" aria-labelledby="nueva-sol-title">
+          <div class="section-head">
+            <div>
+              <h2 id="nueva-sol-title">Solicitar nuevo recojo en domicilio</h2>
+              <p class="muted">Indica el material reciclable y franja horaria para asignar una unidad eléctrica.</p>
+            </div>
+          </div>
+
+          <form id="resident-request-form" class="filter-bar">
+            <div class="field field-grow">
+              <label for="res-address">Dirección o referencia</label>
+              <input type="text" id="res-address" required placeholder="Ej. Av. Los Cipreses 415, Dpto. 302">
+            </div>
+            <div class="field">
+              <label for="res-material">Material principal</label>
+              <select id="res-material">
+                <option value="Plástico PET y envases">Plástico PET y envases</option>
+                <option value="Cartón y papel limpio">Cartón y papel limpio</option>
+                <option value="Vidrio clasificado">Vidrio clasificado</option>
+                <option value="Aparatos electrónicos (RAEE)">Aparatos electrónicos (RAEE)</option>
+                <option value="Mixto reciclable">Mixto reciclable</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="res-weight">Peso aprox. (kg)</label>
+              <input type="number" id="res-weight" min="1" max="150" value="8" required>
+            </div>
+            <div class="field field-auto">
+              <button type="submit" class="btn btn-primary">Programar recojo</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Lista de solicitudes con indicador visual de progreso y anulación -->
+        <section class="card" aria-labelledby="mis-sol-title">
+          <div class="section-head">
+            <div>
+              <h2 id="mis-sol-title">Mis solicitudes de recojo</h2>
+              <p class="muted">Visualiza la etapa exacta de cada solicitud. Solo las solicitudes no recolectadas pueden anularse.</p>
+            </div>
+            <div class="field inline-field">
+              <label for="res-status-filter">Filtrar por estado</label>
+              <select id="res-status-filter">
+                <option value="Todas">Todas</option>
+                <option value="Activas">En proceso</option>
+                <option value="Completadas">Completadas</option>
+                <option value="Anuladas">Anuladas</option>
+              </select>
+            </div>
+          </div>
+
+          <div id="resident-requests-list" class="stack-md"></div>
+        </section>
+      </div>
+    </section>
+
+    <!-- =========================================================
+         INTERFAZ 3: ADMINISTRADORES DE CENTRO DE ACOPIO
+         ========================================================= -->
+    <section id="panel-admin" class="view-panel" role="tabpanel" aria-labelledby="tab-admin" hidden>
+      <div class="view-banner">
+        <div class="container banner-inner">
+          <div>
+            <span class="badge-green">Centro de Acopio · Gestión y Trazabilidad</span>
+            <h1>Administración del Centro de Acopio</h1>
+            <p>Registra materiales recibidos, controla reasignaciones de vehículos de respaldo ante averías y emite reportes confiables auditables.</p>
+          </div>
+          <div class="btn-group">
+            <button type="button" id="btn-print-report" class="btn btn-white">Imprimir / Guardar PDF</button>
+            <button type="button" id="btn-download-csv" class="btn btn-danger">Descargar Reporte CSV</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="container stack-lg">
+        <!-- Métricas confiables en vivo -->
+        <section aria-labelledby="kpi-title">
+          <h2 id="kpi-title" class="sr-only">Indicadores principales del centro de acopio</h2>
+          <div id="admin-kpis" class="kpi-grid"></div>
+        </section>
+
+        <!-- Control y reasignación de vehículos de respaldo -->
+        <section class="card" aria-labelledby="flota-title">
+          <div class="section-head">
+            <div>
+              <h2 id="flota-title">Control de flota y reasignación ante averías</h2>
+              <p class="muted">Supervisa triciclos eléctricos y furgonetas. Si una unidad está averiada, reasigna una unidad de respaldo en un clic.</p>
+            </div>
+          </div>
+          <div id="admin-fleet-grid" class="grid-three"></div>
+        </section>
+
+        <!-- Registro y clasificación de materiales recibidos -->
+        <section class="card" aria-labelledby="registro-mat-title">
+          <div class="section-head">
+            <div>
+              <h2 id="registro-mat-title">Registro de materiales recibidos</h2>
+              <p class="muted">Ingresa pesajes verificados en báscula para actualizar inventario y reportes.</p>
+            </div>
+          </div>
+
+          <form id="material-form" class="filter-bar">
+            <div class="field">
+              <label for="mat-category">Categoría de material</label>
+              <select id="mat-category" required>
+                <option value="Plástico PET">Plástico PET</option>
+                <option value="Cartón y Papel">Cartón y Papel</option>
+                <option value="Vidrio">Vidrio</option>
+                <option value="Metales y Latas">Metales y Latas</option>
+                <option value="Electrónicos (RAEE)">Electrónicos (RAEE)</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="mat-weight">Peso neto (kg)</label>
+              <input type="number" id="mat-weight" min="0.5" max="2000" step="0.5" required placeholder="Ej. 42.5">
+            </div>
+            <div class="field">
+              <label for="mat-vehicle">Unidad de ingreso</label>
+              <select id="mat-vehicle"></select>
+            </div>
+            <div class="field">
+              <label for="mat-quality">Estado de clasificación</label>
+              <select id="mat-quality">
+                <option value="Limpio / Apto">Limpio / Apto</option>
+                <option value="Requiere separación">Requiere separación</option>
+                <option value="Contaminado / Rechazo parcial">Contaminado / Rechazo parcial</option>
+              </select>
+            </div>
+            <div class="field field-auto">
+              <button type="submit" class="btn btn-primary">Registrar lote</button>
+            </div>
+          </form>
+
+          <!-- Filtros de tabla -->
+          <div class="table-toolbar">
+            <div class="field inline-field">
+              <label for="admin-mat-filter">Filtrar tabla por material</label>
+              <select id="admin-mat-filter">
+                <option value="Todos">Todos los materiales</option>
+                <option value="Plástico PET">Plástico PET</option>
+                <option value="Cartón y Papel">Cartón y Papel</option>
+                <option value="Vidrio">Vidrio</option>
+                <option value="Metales y Latas">Metales y Latas</option>
+                <option value="Electrónicos (RAEE)">Electrónicos (RAEE)</option>
+              </select>
+            </div>
+            <span id="admin-mat-count" class="pill-green">0 lotes registrados</span>
+          </div>
+
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead>
+                <tr>
+                  <th>Código Lote</th>
+                  <th>Fecha / Hora</th>
+                  <th>Categoría</th>
+                  <th>Peso (kg)</th>
+                  <th>Unidad</th>
+                  <th>Calidad</th>
+                  <th class="no-print">Acción</th>
+                </tr>
+              </thead>
+              <tbody id="admin-materials-tbody"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Emisión de reportes confiables -->
+        <section id="printable-report" class="card report-card" aria-labelledby="reporte-title">
+          <div class="section-head">
+            <div>
+              <span class="badge-green">Documento Auditable</span>
+              <h2 id="reporte-title">Reporte Consolidado del Centro de Acopio</h2>
+              <p id="report-meta" class="muted">Generado automáticamente con código de verificación local.</p>
+            </div>
+            <div class="btn-group no-print">
+              <button type="button" id="btn-refresh-report" class="btn btn-outline">Actualizar verificación</button>
+              <button type="button" id="btn-download-txt" class="btn btn-primary">Descargar Resumen (.txt)</button>
+            </div>
+          </div>
+
+          <div id="report-summary-body" class="report-body"></div>
+        </section>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer no-print" role="contentinfo">
+    <div class="container footer-inner">
+      <div>
+        <strong>Ciclo Urbano</strong>
+        <p>Plataforma de economía circular y recolección urbana eléctrica · Funcionamiento local 100% cliente.</p>
+      </div>
+      <span>Paleta 60% Blanco · 30% Verde · 10% Rojo</span>
+    </div>
+  </footer>
+
+  <!-- Modal accesible para confirmación de anulación y reasignación -->
+  <div id="confirm-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 id="modal-title">Confirmar acción</h2>
+        <button type="button" id="modal-close" class="btn-close" aria-label="Cerrar diálogo">&times;</button>
+      </div>
+      <div id="modal-content" class="modal-body"></div>
+      <div id="modal-actions" class="modal-foot"></div>
+    </div>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
